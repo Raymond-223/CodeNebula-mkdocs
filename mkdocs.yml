@@ -149,8 +149,7 @@ markdown_extensions:
 - pymdownx.arithmatex:
     generic: true
 extra_css:
-- css/custom.css?v=20261014
-- stylesheets/extra.css?v=20261014
+- css/custom.css?v=20261019
 extra_javascript:
 - javascripts/mathjax.js
 - vendor/mathjax/es5/tex-mml-chtml.js

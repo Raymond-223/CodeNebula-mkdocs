@@ -1,6 +1,6 @@
-# 源文件（docs/）与 build 产物（site/）均入库
-# 仅排除本地临时/生成产物
+# 仅保留源文件；MkDocs 构建产物 site/ 由 GitHub Actions 现场生成并部署，不入库
 .cache/
 __pycache__/
 *.py[cod]
 .DS_Store
+site/
