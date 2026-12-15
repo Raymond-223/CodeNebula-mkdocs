@@ -4,11 +4,11 @@ title: P2 — Real-time Monitoring System
 
 # P2 — Real-time Monitoring System
 
-## Problem & Prerequisites
+## 问题与前置要求
 
 目标是监控多台模拟设备，即使出现半帧、断网、坏数据或慢界面，也能给出可信状态。先完成 [监控系统——实时软件系统](../03-monitoring-systems/index.md)。建议 Python 3.12 + PyQt6 6.x，环回 TCP 和 JSON Lines；也可使用其他 GUI，但必须保持线程和状态契约。
 
-## Target Architecture
+## 目标架构
 
 ![模拟监控分层](../assets/diagrams/monitoring.svg)
 
@@ -16,7 +16,7 @@ Device Simulator 持续生成数据并实现重连；TCP Server 接收连接，D
 
 每个设备流包含 `device_id/session_id/seq/time_ms/value/quality`，采用[统一契约](../02-scientific-data/01-scientific-data-models.md#one-telemetry-contract)，长度限制 4096 字节。学习配置：每台 10 Hz，界面 5 Hz，队列容量 200 条，三秒无有效数据标STALE，五秒触发数据健康告警；连接状态独立维护；这些配置必须可修改并写入运行记录。无效数据不刷新有效时间，重连只新建connection_id并清空旧连接半帧，保留session_id及重传主键；设备重启/序号重置才更换session_id。
 
-## Implementation Stages
+## 实现阶段
 
 1. 先完成命令行版模拟器和接收端，支持分片、合并、坏 JSON、离线开关和固定种子；每个连接有关闭及重连日志。
 2. 接入有界队列和处理线程，明确满队列策略。完整历史选择回压或有界落盘，界面快照允许覆盖旧值，所有策略丢弃都计数。
@@ -25,7 +25,7 @@ Device Simulator 持续生成数据并实现重连；TCP Server 接收连接，D
 5. 接入 Qt 主线程界面，显示状态、年龄、实时曲线、历史区间和告警；Worker 只传快照，不直接修改控件。
 6. 实现关闭流程：停止模拟输入、唤醒接收、关闭队列、等待处理、保存状态和日志，再结束界面。消费者错误必须传回管理线程。
 
-## Fault Injection & Acceptance
+## 故障注入与验收
 
 | 场景 | 操作 | 教学验收标准 |
 |---|---|---|
@@ -38,13 +38,13 @@ Device Simulator 持续生成数据并实现重连；TCP Server 接收连接，D
 | 历史与掉线 | 查询包含离线区间 | 缺口可见，旧值没有被标为新测量 |
 | 优雅退出 | 活跃传输时关闭窗口 | 在设定的 5 s 教学截止内退出，无遗留线程及半份最终文件 |
 
-## Identity, ACK and State Acceptance
+## 身份、ACK 与状态验收
 
 同一A/s1/7在新连接重传，只能保存一次；设备新启动A/s2/0可以合法保存。seq到4294967295后先切换新session_id，再发送0，不允许同一会话回绕。Accepted ACK只代表验证，Persisted ACK必须来自约定持久化成功路径；测试应模拟提交前失败和提交后确认丢失。
 
 同时验收CONNECTED+STALE（设备停止采样）、CONNECTED+INVALID（持续坏数据）、DISCONNECTED+FRESH（刚断连旧数据仍新鲜）及UNKNOWN+UNKNOWN。慢GUI恢复不得回放全部逐样本通知，须报告快照覆盖数与历史/告警处理数，不能混为数据丢失。
 
-## Evidence & Deliverables
+## 证据与交付物
 
 实现后提交实际运行截图：全设备状态、离线状态、告警历史；测试记录包含环境、配置、种子、日期、预期、实际、耗时及失败证据。性能报告记录吞吐、队列峰值和端到端延迟口径，不能只写“流畅”。
 

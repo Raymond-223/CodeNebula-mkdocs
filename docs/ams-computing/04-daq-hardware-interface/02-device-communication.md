@@ -4,11 +4,11 @@ title: Device Communication & Protocols
 
 # Device Communication & Protocols
 
-## Introduction
+## 引言
 
 串口输出十六进制字节，并不会自动告诉软件哪里是一条记录。UART、SPI、I²C 和 Ethernet 解决不同层面的传输问题，应用仍要约定数据帧、版本、单位和错误处理。本章设计一个可复查的教学协议。
 
-## Interface Selection
+## 接口选择
 
 | 接口 | 软件可见特点 | 必须确认的参数 |
 |---|---|---|
@@ -19,11 +19,11 @@ title: Device Communication & Protocols
 
 这些接口不处于完全相同的抽象层。UART 不等于完整电气标准，Ethernet 不等于 TCP；这里只要求按设备公开手册配置软件，不讨论接线和电压设计。对 UART 的 8N1，每 8 个数据位通常需要起始位和停止位共 10 位，115200 bit/s 理想上限约 11520 B/s，尚未扣除应用帧和间隔。
 
-## Decode the Interface Vocabulary Before Configuration
+## 配置前先解码接口术语
 
 tty源自终端设备接口，Linux串口常通过/dev/tty*节点暴露；termios是配置终端属性的系统接口，用于波特率、原始输入模式等，不提供应用分帧。MTU（Maximum Transmission Unit，最大传输单元）是链路一次可承载的上层协议数据大小，TCP可能跨多个包传一帧，因此应用帧长不能根据一次recv或一个MTU猜测。
 
-## UART: Find a Byte Without a Shared Clock
+## UART：在无共享时钟下找到一个字节
 
 UART 两端不共享一条逐位时钟线，而事先约定波特率及帧格式。线路空闲通常为逻辑1，起始位拉到0提示接收端开始按约定间隔采样，随后传数据位、可选校验位和停止位。常见8N1表示8个数据位、无校验、1个停止位；数据通常低位先传，但必须确认设备约定。波特率是单位时间传输的符号数，单位为Baud；连续两个相同符号可以没有电平变化，但仍占两个符号时隙；对这里每符号一比特的简单配置，才可直接按bit/s计算。
 
@@ -33,7 +33,7 @@ UART 两端不共享一条逐位时钟线，而事先约定波特率及帧格式
 
 软件打开正确tty设备后配置波特率、位数、校验、停止位、流控和超时，再循环读取字节交给解析器。两端配置不一致可能产生乱码、帧错误或无数据；不能通过强行忽略异常来恢复正确字节。这里不要求购买或接线真实硬件。
 
-## SPI: A Clocked Transaction Under Chip Select
+## SPI：片选下的时钟事务
 
 SPI 常由主控（Controller，传统称Master）提供 SCLK 时钟，并用 CS（Chip Select，片选）选择目标；MOSI 是主控向外发送的数据线，MISO 是目标返回的数据线，现代文档也可能使用不同命名。共享时钟使双方按约定边沿移入和采样比特，不需要每字节额外起始位。CPOL（Clock Polarity）定义时钟空闲电平；CPHA（Clock Phase）定义在离开空闲的第一条边沿采样还是在第二条边沿采样。模式0即CPOL=0、CPHA=0，空闲低、上升沿采样；其他模式须按手册同时核对采样与改变数据边沿。
 
@@ -43,7 +43,7 @@ SPI 常由主控（Controller，传统称Master）提供 SCLK 时钟，并用 CS
 
 这个0x92命令是教学设备约定，SPI标准并不统一寄存器命令格式。软件应将这两字节作为一次保持CS的事务提交，再取返回数据。Linux spidev的复合事务接口可以表达连续传输；分开调用write和read可能让CS在中间释放，破坏设备命令语义。检查手册后再选事务边界，不能只看每次系统调用是否成功。
 
-## I2C: Address, Acknowledge & Combined Read
+## I2C：地址、应答与组合读
 
 I²C用SCL时钟和SDA数据线，在共享总线上通过地址选择设备。START是在SCL为高时SDA由高到低，STOP是在SCL为高时SDA由低到高；普通数据位在约定时钟阶段保持有效。常见7位地址后附1位读写方向，发送字节后第9个时钟由接收方给ACK或NACK。ACK只说明相应阶段被接受，不证明后续业务含义正确。
 
@@ -55,7 +55,7 @@ I²C用SCL时钟和SDA数据线，在共享总线上通过地址选择设备。S
 
 参考：[Linux SPI用户接口](https://docs.kernel.org/spi/spidev.html)、[I²C事务](https://docs.kernel.org/i2c/i2c-protocol.html)、本章Sources中的NXP规范。
 
-## Packet Frame
+## 数据包帧结构
 
 教学帧按 Big-endian 编码，CRC 覆盖前 21 字节，不含自身：
 
@@ -86,7 +86,7 @@ print(frame.hex())
 
 标准检查串结果 `0x29B1` 是独立对照点；还应在目标设备实现上互验，而不是只让同一函数同时充当发送器和验证器。
 
-## Calculate CRC One Bit at a Time
+## 逐位计算 CRC
 
 先用小规模多项式除法理解算法：信息位 `1101`，生成多项式位串 `1011`，次数为 3，因此给信息末尾补三个零得到 `1101000`。对最高位为 1 的当前位置异或 `1011`：第一次剩 `0110000`，再对下一处最高位异或后为 `0011100`，再变为 `0001010`，最后得到余数 `001`。操作都是模 2 加减，异或不会产生进位。这个三位示例只说明机制，不是正文协议使用的 CRC16。
 
@@ -105,7 +105,7 @@ assert crc16(b"123456789") == 0x29B1
 assert crc16(bytes(range(256))) == binascii.crc_hqx(bytes(range(256)), 0xFFFF)
 ```
 
-## Acknowledge a Byte and Compare Modular Sequences
+## 确认字节并比较模运算序列
 
 I²C的ACK是第9个时钟期间接收方把SDA拉低，NACK是接收方释放SDA使其为高；控制器发送地址/数据时，在ACK阶段必须释放SDA，不应双方同时强驱。总线字节ACK不等于应用数据已保存。
 
@@ -113,7 +113,7 @@ I²C的ACK是第9个时钟期间接收方把SDA拉低，NACK是接收方释放SD
 
 本教材持久化契约另外规定：同一数据会话禁止回绕，必须在回绕前切换session_id；因此不能把上述模比较示例直接作为无限期数据库主键方案。P3同时验证模算术和会话轮换；网络重连只换connection_id。二进制v1帧的seq/time_ms/value加握手device_id/session_id及校验生成quality，组成统一六字段记录。
 
-## Implement a Bounded Incremental Parser
+## 实现有界增量解析器
 
 协议头 HEADER 为17字节，PAYLOAD为4字节，CRC为2字节；先得到完整17字节头就验证版本和长度，不等到载荷到齐。下面是可以独立运行的 v1 解析器。它只实现本章固定 23 字节帧，不假装支持未来任意载荷。缓冲保存尚未完成的候选帧；每次输入可返回零条或多条记录。`now` 由调用方传入本机单调时间，便于测试超时而无需睡眠；截止按尚未完成候选的存留时间计算，不因不断收到碎片而无限延长。连接断开必须调用 `reset`。没有新数据时，接收循环也必须定期调用 `feed(b"", time.monotonic())`，否则纯解析对象没有后台任务，无法自行触发超时。调用者传入的 now 必须单调不减。
 
@@ -221,7 +221,7 @@ print("parser split/merge/CRC/header/candidate-switch/idle-timeout: PASS")
 
 测试遍历所有拆分点，并验证17字节头立即拒绝、候选切换不继承超时、同一候选不续期和空输入轮询超时。回归时间线为：0秒收到孤立A5，1.9秒发现旧字节只是噪声并收到新帧前10字节，2.1秒补齐，新帧只等待0.2秒，应成功。实际串口适配还需要明确 `tty` 参数；tty 是 Linux 终端设备接口家族，串口常经其暴露为设备节点，它本身不是统一的应用数据格式。
 
-## Timeout Recovery Deliberately Discards Buffered Prefixes
+## 超时恢复会有意丢弃缓冲区中的前缀
 
 本例采用“候选超时则清空当前全部缓冲”的简单恢复策略，不保证保留已经混入缓冲的新正确帧前缀。反例：0秒收到一个合法但残缺的17字节头；1.9秒又收到正确新帧前5字节，缓冲共22字节，尚不足以验证旧候选CRC；2.1秒剩余18字节到达时，旧候选达到截止，reset丢掉22字节，包括新帧的5字节前缀。余下18字节通常不能单独还原新帧。
 
@@ -230,7 +230,7 @@ print("parser split/merge/CRC/header/candidate-switch/idle-timeout: PASS")
 若业务更重视恢复能力，可以只淘汰旧候选起始字节，再循环扫描残余字节，并按每个候选自己的到达时间检查截止。但同步标志也可能出现在载荷内；这种策略需要额外验证CRC、扫描成本及误候选处理，仍不保证恢复所有被截断的帧。1.0不在临近冻结时替换算法，而是固定当前行为、记录损失并由上层按序号报告缺口。
 
 
-## Reconcile Bytes Without Inventing a Frame Loss Count
+## 字节对账不臆造丢帧数
 
 errors计数器中timeout_events按事件计，timeout_discarded_bytes和disconnect_discarded_bytes按字节计，noise_bytes是扫描丢弃的噪声字节，invalid_headers与crc_failures按候选失败计。坏头/坏CRC各先丢一个字节，后续扫描可能把同一损坏帧余部算入噪声，因此这些事件数不能相加为丢失帧数。额外的invalid_header_discarded_bytes、crc_discarded_bytes用于严格字节守恒：
 
@@ -238,23 +238,23 @@ errors计数器中timeout_events按事件计，timeout_discarded_bytes和disconn
 
 例如只收到合法帧前10字节，随后断连，reset()增加disconnect_discarded_bytes=10并清空时间状态。接收方知道丢弃10字节，却不知道来源是否还生成过后续完整帧；不能声称“确定丢了一帧”。feed拒绝的超大块不计入解析器received_bytes，由输入适配器另记rejected_input_bytes。固定超时清空行为保留；对账现在能区分原因与单位。
 
-## Incremental Parsing & Recovery
+## 增量解析与恢复
 
 解析器保留一个有界字节缓冲，状态依次为寻找 Magic、等待固定头、验证版本和长度、等待完整帧、验证 CRC、输出记录。输入可能在任何字节处分割，也可能一次包含多帧。帧头宣称超过最大长度时立即拒绝，不能照长度无限分配。CRC 失败后可丢弃候选头的第一个字节再扫描同步标志；Magic 也可能出现在载荷内，仍要用长度、版本和 CRC 共同判断。每次循环必须消耗字节或等待更多输入，防止坏数据引发空转。
 
 Timeout 终止长期不完整帧，重连清空旧缓冲。序号采用 32 位模运算时，差值的解释需要会话和有限乱序窗口；设备重启不能直接当成丢了几十亿条。遥测是否重传应由完整性和延迟目标决定；请求重发则要幂等 ID，见 [网络与通信](../03-monitoring-systems/02-networking-communication.md)。完整异常矩阵见 [P3——数据采集与设备通信模拟器](../projects/p3-daq-device-communication.md)。
 
-## Engineering Applications & Self-check
+## 工程应用与自检
 
 先用固定十六进制输入建立黄金样本，再测试逐字节输入、连续多帧、坏长度、载荷损坏和噪声前缀。CRC 正确只支持“传输字节未被该校验发现损坏”，不能支持“温度单位正确”。字节序主讲见 [科学数据格式与数据模型](../02-scientific-data/01-scientific-data-models.md)，本章只应用约定。
 
-## Sources
+## 参考资料
 
 - [Python 二进制转换与校验文档](https://docs.python.org/3.12/library/binascii.html)：crc_hqx 多项式与初始值接口。
 - [CRC 参数目录](https://reveng.sourceforge.io/crc-catalogue/16.htm#crc.cat.crc-16-ibm-3740)：参数组与检查值。
 - [Linux 串口接口文档](https://www.kernel.org/doc/html/latest/driver-api/serial/driver.html)：串行驱动边界。
 - [NXP I²C 规范](https://www.nxp.com/docs/en/user-guide/UM10204.pdf)：总线事务与寻址。
 
-## Learning Connections
+## 学习关联
 
 [Domain Overview](index.md) · [Previous: Data Acquisition Systems](01-data-acquisition-systems.md) · [Next: Computer Architecture for I/O](00-computer-io-architecture.md)

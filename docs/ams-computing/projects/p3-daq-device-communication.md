@@ -4,11 +4,11 @@ title: P3 — DAQ & Device Communication Simulator
 
 # P3 — DAQ & Device Communication Simulator
 
-## Problem & Prerequisites
+## 问题与前置要求
 
 目标是接收可能被拆分、损坏、丢失或重复的数据帧，并解释哪些记录成功持久化。先完成 [数据采集与硬件接口——设备集成](../04-daq-hardware-interface/index.md) 和 [网络与通信](../03-monitoring-systems/02-networking-communication.md)。第一版建议 Python 标准库 + Socket，后续可迁移 C++，无需实际串口或硬件。
 
-## Protocol & Architecture
+## 协议与架构
 
 ![模拟 DAQ 流程](../assets/diagrams/daq.svg)
 
@@ -16,7 +16,7 @@ title: P3 — DAQ & Device Communication Simulator
 
 模块划分：模拟源 → 帧编码 → 故障注入 → Socket → 增量解析 → 校验及序号跟踪 → 原始/结构化持久化 → 对账报告。注入器保存真值清单，接收器独立运行，才能比较发送、拒绝、接受和保存的数量。
 
-## Implementation Stages
+## 实现阶段
 
 1. 先固定协议与黄金十六进制样本，验证标准 CRC 检查串，不依赖自发自收作为唯一正确性证明。
 2. 先运行设备通信正文的完整解析器及故障测试，再编写纯函数编码器和有界增量解析器；每个输入调用可输出零条或多条记录，并保留剩余半帧。
@@ -25,7 +25,7 @@ title: P3 — DAQ & Device Communication Simulator
 5. 在会话内跟踪连续序号、重复及乱序窗口；模序号比较与设备重启分别解释；本项目同一数据会话禁止回绕，到上限后先轮换session_id。无法判定的缺口标为未决，不立刻冒称确定丢包。
 6. 原始字节与结构化有效记录分区保存，输出拒绝原因、缺口范围、重复数、速率、队列峰值和持久化总数。
 
-## Acceptance Matrix
+## 验收矩阵
 
 | 测试 | 输入 | 预期 |
 |---|---|---|
@@ -41,13 +41,13 @@ title: P3 — DAQ & Device Communication Simulator
 | 断开半帧 | 旧连接半帧后同一数据会话的新连接合法帧 | 旧半帧清除，新帧正确解码 |
 | 收尾对账 | 正常与异常混合 10000 帧 | 真值、拒绝、重复、有效保存按定义闭合 |
 
-## Reconcile Units and Persistence Boundaries
+## 单位与持久化边界的对账
 
 分别报告timeout_events、timeout_discarded_bytes、disconnect_discarded_bytes、noise_bytes、invalid_headers、crc_failures；事件和字节不可相加为丢失帧数。使用解析器的字节守恒式核对已接收输入，超大拒绝块在适配器另记。半帧断连应给出残留字节及无法确定完整丢失帧数的原因。
 
 源端真值按记录身份对账；接收端字节对账和业务去重分别报告。Persisted ACK要注明flush/fsync或SQLite同步配置，保存失败不得增加persisted_records；确认丢失重发仍按原主键处理。
 
-## Limits & Evidence
+## 限制与证据
 
 TCP 不适合用“随意丢底层包”模拟应用帧缺失：传输层会重传，应在编码前或故障注入层删除整帧，并说明注入位置。CRC 不是认证，测试网络只用本地可信环境。若改串口，必须重新测吞吐、超时和读取分片，不能直接沿用环回性能。
 

@@ -4,11 +4,11 @@ title: Large-scale Data Processing & Visualization
 
 # Large-scale Data Processing & Visualization
 
-## Introduction
+## 引言
 
 一亿条记录只保存一个 float64 字段也需约 800 MB；读表对象、索引和中间副本还会增加峰值。可扩展处理首先控制驻留数据量，再优化计算。本章讨论有限文件的 Batch Processing 与持续输入的 Streaming Processing 如何共享一套有界流水线。
 
-## From Batch Files to Unbounded Streams
+## 从批处理文件到无界流
 
 批处理面对有限输入：文件结束后，计数可以封账，排序可以看到所有记录。流处理面对持续输入：没有文件结束这一自然边界，必须自己规定何时产生结果、迟到多久仍修正结果、何时释放状态。窗口就是把无限输入划为可管理范围的规则，例如按设备事件时间每十秒一窗，采用左闭右开 `[0,10)`、`[10,20)`。
 
@@ -18,7 +18,7 @@ Watermark（水位线）是引擎对事件时间进度的估计/约定：低于�
 
 背压与迟到是不同问题：前者是本机服务速度跟不上，后者是事件时间和接收时间错开。缓冲加大并不会修复设备时间错误。先定义窗口及结果修订规则，再结合监控并发篇规定队列上限，最后测延迟与数据年龄，才能判断系统是否真正及时。
 
-## Chunking & Mergeable State
+## 分块与可合并状态
 
 按块读取 $B$ 条记录，块内向量化，块间只保留计数、总和、分箱等状态，内存可由 $O(N)$ 降为 $O(B+K)$；$N$ 是总记录数，$K$ 是固定统计状态大小。时间仍需扫描输入，不能因分块就称为亚线性算法。中位数、任意精确分位数不能只合并均值；需要额外存储、外排序或明确误差的近似摘要。
 
@@ -30,7 +30,7 @@ $$
 
 $M_2$ 是相对合并均值的平方偏差和。该式由将每个偏差拆成“相对块均值”和“块均值相对整体均值”得到，交叉项因块内偏差和为零消失。它避免大数平方后相减的严重消减；浮点归并顺序仍可能引入微小差异。
 
-## Merge Variance Without Keeping Every Sample
+## 不保留全部样本也能合并方差
 
 块A=[1,3]的状态为(n=2,mean=2,M2=2)，块B=[5,7]为(2,6,2)。δ=4，合并n=4、mean=4、M2=2+2+16*2*2/4=20，因此样本方差20/3。只平均块方差会遗漏块均值之间的变化。
 
@@ -61,7 +61,7 @@ print(a, b, total, variance)
 
 空块是合并单位元，n<2时不输出样本方差。真实输入先清洗有限值，块大小变化只允许预设容差内的浮点差异，不能把整数计数差异归为浮点误差。
 
-## Close Event-time Windows With a Watermark
+## 用水位线关闭事件时间窗口
 
 以下使用10秒滚动窗口，水位线为最大已见事件时间减2秒，窗口末端<=水位线时封账；晚到数据进入单独清单，不修改已封结果。按到达顺序输入8、12、9秒，得到第一窗均值20，迟到9秒被隔离。有限练习结束时才能显式收尾；真正无限流不能假装已读到EOF。
 
@@ -88,7 +88,7 @@ print(closed,late,windows)
 
 ![事件时间、到达顺序与窗口封账](../assets/diagrams/stream-windows.svg)
 
-## Worked Example
+## 完整示例
 
 以下独立示例用临时文件模拟分块 CSV，并输出图像。图像是频数而非概率密度，箱边界对所有块固定。
 
@@ -109,7 +109,7 @@ plt.savefig("chunk-histogram.png"); plt.close()
 
 计数为 `[1,2,2]`。真实文件改为路径即可，仍需显式 dtype、必要列与质量报告；选择块大小应测量峰值内存和吞吐，不存在通用最佳值。ROOT 输入可用 uproot 的分块迭代，避免每次把全部分支物化。
 
-## Streaming & Visualization
+## 流式处理与可视化
 
 无限流没有“全部读完”时刻，必须定义窗口、迟到策略和状态淘汰。事件时间窗口回答设备何时产生数据，处理时间窗口回答服务何时看到数据，两者不能混用。接收速度大于处理速度时，要回压、落盘或带计数地丢弃，见 [并发与实时数据处理](../03-monitoring-systems/03-concurrency-real-time-processing.md)。
 
@@ -117,7 +117,7 @@ Histogram 显示单变量分布，必须记录箱边界与归一化；Scatter Pl
 
 绘制百万点到千像素画布不会增加可读信息。分桶 min/max 能保留尖峰，均值降采样会压低短暂异常；展示用降采样数据不能替代原始分析。导出时把筛选条件、输入哈希、统计表和图像一起保存，结果表尽量采用机器可读格式。
 
-## Draw Three Scientific Views With Matplotlib
+## 用 Matplotlib 绘制三种科学视图
 
 Figure是整张画布，Axes是其上的一个绘图区，Axis管理该绘图区的一条坐标轴刻度和标签；Axes与Axis不是同一个对象。plt.subplots()一次创建Figure和Axes。接着在ax上画数据、标单位和图例，最后fig.savefig保存，plt.close释放画布。下列三个独立程序使用对象接口，不依赖上一个程序遗留的当前绘图区。
 
@@ -162,16 +162,16 @@ ax.legend(); fig.tight_layout(); fig.savefig("basic-timeseries.svg"); plt.close(
 
 三图均为正文代码实际生成的SVG，数据和筛选规则可复算。文字大小依导出尺寸调整，保存位图时再指定dpi；图例解释系列，坐标轴解释量和单位，二者不能互代。
 
-## Limitations & Self-check
+## 局限与自检
 
 增加工作进程可能让共享磁盘更慢，优化前区分 I/O、解压、计算和绘图耗时。尝试用大小不同的分块读取同一数据，计数应完全一致，浮点均值按约定容差一致。可视化的实时更新边界见 [监控界面与可视化](../03-monitoring-systems/05-monitoring-dashboard.md)，统计条件回看 [统计分析与不确定性](04-statistical-analysis.md)。
 
-## Sources
+## 参考资料
 
 - [Pandas CSV 读取接口文档](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html)：chunksize、dtype 和 usecols。
 - [NumPy 直方图文档](https://numpy.org/doc/stable/reference/generated/numpy.histogram.html)：边界与归一化。
 - [Matplotlib 图形类型指南](https://matplotlib.org/stable/plot_types/index.html)：图形接口。
 
-## Learning Connections
+## 学习关联
 
 [Domain Overview](index.md) · [Previous: Statistical Analysis & Uncertainty](04-statistical-analysis.md) · [Next: Monitoring Architecture & Data Flow](../03-monitoring-systems/01-monitoring-architecture.md)

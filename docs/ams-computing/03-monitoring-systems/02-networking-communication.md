@@ -4,11 +4,11 @@ title: Networking & Communication
 
 # Networking & Communication
 
-## Introduction
+## 引言
 
 设备连续调用两次发送，接收端却一次得到两条消息，这不是 TCP 传错了数据，而是程序错误地假定发送调用定义消息边界。本章从传输机制推到可运行的最小协议，适用 Python 3.12 与常见操作系统 Socket API。
 
-## TCP/IP & Socket Lifecycle
+## TCP/IP 与套接字生命周期
 
 Internet Protocol（IP）负责将包寻址并转发到主机。Transmission Control Protocol（TCP）在其上提供有序字节流，借助序号、确认、重传、流量控制和拥塞控制管理传输；User Datagram Protocol（UDP）提供保留数据报边界的传输，不保证到达、去重或顺序。UDP 也受链路和拥塞约束，不能把“不重传”视为固定低延迟保证。
 
@@ -16,7 +16,7 @@ Socket 是操作系统提供的通信端点抽象，进程通过句柄读写它�
 
 发送进入本机发送缓冲区，网络包经路由到对端接收缓冲区，应用再读取。缓冲区吸收调度和传输的速度差，但容量有限；接收方持续不读会反向影响发送。正常关闭可通过 FIN 关闭一个方向，对端读完缓存后 `recv` 返回空字节串；连接复位是异常终止。FIN/ACK 可能合并或交错，不必强行记成每次恰好四个包。
 
-## Follow Bytes Through the Socket Lifecycle
+## 跟随字节走完套接字生命周期
 
 ![连接 API 与发送、接收缓冲的关系](../assets/diagrams/tcp-buffers.svg)
 
@@ -28,7 +28,7 @@ Idempotency（幂等性）指重复执行同一个逻辑请求仍产生同样的
 
 JSON Lines 指每行一份独立 JSON 值、用换行分帧的文本约定。它不意味着可以把任意未转义的多行文本直接插入消息，也不意味着字段自动通过验证。真正长连接的二进制增量解析，请继续阅读设备通信篇的完整实现。
 
-## Framing & Serialization
+## 分帧与序列化
 
 Framing（分帧）从连续字节中划出消息，Serialization（序列化）将记录编码成字节，二者不同。这里UTF-8 JSON按换行分帧，每帧含换行最多4096字节。前篇[严格JSON校验](../02-scientific-data/01-scientific-data-models.md#strict-json-is-only-the-first-gate)的decode实现随包放在examples/network/telemetry.py，拒绝非标准常量、重复字段、bool冒充整数、1e400及越界值；编码使用allow_nan=False。
 
@@ -104,7 +104,7 @@ with socket.create_connection(("127.0.0.1", 8765), timeout=2) as conn:
 
 本例坏帧会终止当前教学连接，正式P2须隔离连接错误并分类计数。模块用于同一目录的运行，不需要安装本地包；三个正文程序均与交付模块逐字比对。
 
-## Four Different Acknowledgments
+## 四种不同的确认
 
 | 确认 | 承诺的边界 |
 |---|---|
@@ -115,7 +115,7 @@ with socket.create_connection(("127.0.0.1", 8765), timeout=2) as conn:
 
 本节服务端仅发Accepted ACK，因为decode已经校验六字段；quality=0表示合法但不可用于普通统计的标记，不构成有效新测量。它没有数据库，绝不能将accepted解释为persisted。需要保证落盘的P2/P3必须由存储成功路径生成Persisted ACK；确认丢失后重传保留原数据主键，接收端返回已保存结果而不重复写入。
 
-## Four Different Time Limits
+## 四种不同的时间限制
 
 | 机制 | 测量对象 | 适合解决的问题 |
 |---|---|---|
@@ -130,22 +130,22 @@ Frame Deadline应在候选开始时记单调时刻，等待前计算剩余预算
 
 本章的最小TCP示例演示连接与分帧，只设置Socket超时，不把它当成完整的Frame Deadline实现。文件包装器发生超时后关闭连接，避免继续依赖可能不一致的内部缓冲。参考 [Python Socket超时接口](https://docs.python.org/3.12/library/socket.html#notes-on-socket-timeouts)。
 
-## Failure, Heartbeat & Reconnection
+## 故障、心跳与重连
 
 设置 Socket Timeout 是为相应阻塞调用约束等待，超时说明当前没有在期限内完成，不能证明对端崩溃。读取超时后，本例直接关闭连接；对 `makefile` 流继续使用要特别谨慎，因为超时可能使内部缓冲状态不可用。长期协议最好维护显式接收缓冲和解析状态，重连后清空旧连接的半帧，但保留数据会话身份以便去重。
 
 Heartbeat 定期发送存活及业务状态，接收端用单调时间判断新鲜度。重连可采用有上限的指数退避和随机抖动，恢复连接后重新握手、验证模式版本并重建状态。若发送指令后丢失确认，不能区分“未执行”与“执行后回包丢失”；应通过请求 ID、幂等操作和执行结果查询处理，不能无条件重试。
 
-## Engineering Applications & Self-check
+## 工程应用与自检
 
 `sendall` 成功只证明本机发送流程完成，不证明对端业务已保存；若协议承诺Persisted ACK，必须在所需持久化阶段之后发出，Accepted ACK则只承诺验证通过。TCP 保序也不提供认证或加密，跨不可信链路应使用 TLS。再读 [设备通信与协议](../04-daq-hardware-interface/02-device-communication.md) 比较二进制帧，读 [可观测性与系统可靠性](04-observability-reliability.md) 设计可诊断重连。
 
-## Sources
+## 参考资料
 
 - [RFC 9293：TCP 标准](https://www.rfc-editor.org/rfc/rfc9293)：TCP 标准、状态及字节流语义。
 - [RFC 768：UDP 标准](https://www.rfc-editor.org/rfc/rfc768)：UDP。
 - [Python 套接字文档](https://docs.python.org/3.12/library/socket.html)：操作、超时与文件包装限制。
 
-## Learning Connections
+## 学习关联
 
 [Domain Overview](index.md) · [Previous: Monitoring Architecture & Data Flow](01-monitoring-architecture.md) · [Next: Concurrency & Real-time Data Processing](03-concurrency-real-time-processing.md)

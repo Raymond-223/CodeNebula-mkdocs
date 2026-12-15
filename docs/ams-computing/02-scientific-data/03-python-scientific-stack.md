@@ -4,11 +4,11 @@ title: Python Scientific Stack
 
 # Python Scientific Stack
 
-## Introduction
+## 引言
 
 逐条执行 Python 循环时，解释器会反复处理对象和动态类型。NumPy 将同类型数据放入数组，由已编译循环批量计算；Pandas 在其上提供带标签的表格操作，SciPy 则提供数值算法。本章示例以 NumPy 1.26/2.x、Pandas 2.x 和 SciPy 1.x 的常用接口为范围。
 
-## Array Layout & Broadcasting
+## 数组布局与广播
 
 数组的 Shape 是各轴长度，Dimension 通常指轴数 `ndim`，Dtype 决定元素编码和宽度。形状 `(1000,8)` 的 `float64` 数组有 8000 个元素，数据区为 64000 字节，不包括 Python 对象与其他开销。步幅（Stride）决定沿某轴移动一个元素跨过多少字节；转置可能只改变步幅而不复制数据。
 
@@ -16,7 +16,7 @@ title: Python Scientific Stack
 
 Broadcasting 从尾轴开始比较维度，相等或其中一个为 1 才可兼容。`(n,3)` 减 `(3,)` 表示每行减去同一组三个偏置，不需要先复制成 `(n,3)`；但最终结果仍可能分配大数组。`(n,1)` 加 `(1,n)` 会产生 `(n,n)`，当 $n=10^5$ 且类型为 float64 时仅结果就约 80 GB。向量化降低解释器开销，不改变这种空间复杂度。
 
-## Inspect Strides, Views and Copies
+## 检查步长、视图与拷贝
 
 数组元素地址可写成base+i*stride0+j*stride1。下面显式int64保证每项8字节，连续(2,3)数组跨一行24字节、跨一列8字节；转置改成(8,24)，不搬数据。view[:,1]共享原数组，copy则有自己的数据区。
 
@@ -38,7 +38,7 @@ axis指被聚合掉的轴：axis=0沿行方向合并，留下三列；axis=1合�
 
 ![连续数组、切片和转置步幅](../assets/diagrams/numpy-memory.svg)
 
-## Derive Broadcasting Shapes by Hand
+## 手算广播形状
 
 把 `(2,3)` 的两行三通道样本减去 `(3,)` 的通道偏置。先在较短形状左侧补 1，成为 `(1,3)`；从右比较，3 与 3 相同，2 与 1 可扩展，结果是 `(2,3)`。偏置 `[1,10,100]` 因此分别作用于每一行的三个通道，不是对每一列减去某个行均值。
 
@@ -56,7 +56,7 @@ print(a.shape, channel.shape, row.shape)
 
 最后一个轴不是“自动识别的通道轴”，广播只看维度长度，不认识物理含义。两个维度恰好一样长时，写错轴可能照样运行，因此测试应选择行数与列数不同的小矩阵并手算。理解这个例子后再进入 ROOT 篇，就能把 `quality == 1` 的布尔掩码理解为逐条 Entry 的选择，而非神秘筛选语法。
 
-## Follow Rows Through Pandas Instead of Memorizing a Chain
+## 用 Pandas 追踪数据行，而非死记调用链
 
 DataFrame 是带行索引和列标签的二维表，单独选择一列通常得到一维 Series；二者都保留标签，运算可能按标签对齐。`.loc` 按标签选择，`.iloc` 按整数位置选择。它们在索引恰好是0、1、2时看起来相同，但不是同一种约定。布尔掩码则逐行决定是否保留记录，Series 掩码还要考虑索引对齐。
 
@@ -84,7 +84,7 @@ print(good.to_dict("records"), report.to_dict())
 
 连接操作 `merge` 把设备元数据补到每条观测。这里多条观测对应每台设备一条单位说明，所以声明 `many_to_one`。若右表错误地出现两个A，普通连接会扩增观测行，导致重复计数；验证参数会拒绝这种不符合契约的连接。left连接保留左表全部观测，未匹配项需要质量报告，不能悄悄删除。
 
-## Label Alignment and Nullable Values
+## 标签对齐与可空值
 
 Series相加先按标签配对；长度相同不保证位置配对。下面A只出现在左边、C只在右边，所以两者变成缺失；B=2+10=12。需要位置运算时先明确对应关系，再转成数组，不能为了消除NaN盲目丢掉标签。
 
@@ -105,7 +105,7 @@ None是Python空对象，NaN是浮点特殊值，pd.NA是Pandas可空类型的�
 
 ![Series按标签而非位置对齐](../assets/diagrams/pandas-alignment.svg)
 
-## Cleaning & Aggregation
+## 清洗与聚合
 
 缺失值可能来自设备离线、解析失败或本来没有测量，这些原因不能一律填零。Pandas 的标签对齐也与 NumPy 的位置对齐不同，两列 Series 相加会按索引匹配。数据清洗应先确认单位、时间、主键重复和缺失原因，再做聚合。
 
@@ -121,27 +121,27 @@ print(report.to_dict())
 
 结果中 A 有 1 条、均值 1，B 有 2 条、均值 4。报告还应单独写出 A 缺失 1 条，不能只展示清洗后计数。SciPy 的分布分位数与拟合应用留到统计基础之后，不在此处提前使用。
 
-## SciPy After Statistical Foundations
+## 统计基础之后的 SciPy
 
 数值函数不代替统计模型。完成下一篇ROOT后，继续学习统计分析中的参数、残差、协方差与自由度，再运行[完整拟合示例](04-statistical-analysis.md#fit-a-model-and-inspect-its-residuals-with-scipy)。当前只需了解SciPy提供数值算法，不提前要求读者解释拟合参数不确定性。
 
-## Memory & Numerical Boundaries
+## 内存与数值边界
 
 固定宽度整数会溢出，浮点数不能精确表达所有十进制小数。`float32` 节省一半数据内存，但对大数加小量可能丢失有效数字。累加精度、输入类型和结果容差应按分析需求选择，而不是一律降精度。`df.memory_usage(deep=True)` 能估计文本等额外开销，`a.nbytes` 只计数组数据区。
 
 处理大文件时只读必要列，按块清洗和聚合；内存映射可减少一次加载，但随机访问仍可能触发大量磁盘 I/O。不要为避免一段 Python 循环构造巨大临时张量。分块与向量化可以组合，见 [大规模数据处理与可视化](05-large-scale-data-processing.md)。
 
-## Engineering Applications & Self-check
+## 工程应用与自检
 
 用小数组写出手算结果，再检查向量化版本的形状、类型、索引和缺失值行为。自查：`a[:,0]` 的修改为何会影响 `a`？两个长度相同但索引不同的 Series 为什么相加后出现 NaN？统计解释需继续阅读 [统计分析与不确定性](04-statistical-analysis.md)，快速算出一个数字不意味着它有合理含义。
 
-## Sources
+## 参考资料
 
 - [NumPy 广播机制文档](https://numpy.org/doc/stable/user/basics.broadcasting.html)：形状兼容规则。
 - [NumPy 副本与视图文档](https://numpy.org/doc/stable/user/basics.copies.html)：共享与复制。
 - [Pandas 缺失数据指南](https://pandas.pydata.org/docs/user_guide/missing_data.html)：缺失值语义。
 - [SciPy 统计计算文档](https://docs.scipy.org/doc/scipy/reference/stats.html)：统计计算接口。
 
-## Learning Connections
+## 学习关联
 
 [Domain Overview](index.md) · [Previous: Scientific Data Formats & Data Models](01-scientific-data-models.md) · [Next: ROOT & Scientific Data Ecosystem](02-root-data-analysis.md)

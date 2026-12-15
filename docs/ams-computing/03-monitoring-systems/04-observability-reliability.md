@@ -4,17 +4,17 @@ title: Observability & System Reliability
 
 # Observability & System Reliability
 
-## Introduction
+## 引言
 
 “进程还在”不能解释“数据为什么没来”。Observability 是从系统输出推断内部状态的能力，Reliability 则关注在给定条件和时间内是否履行服务。本章将发现、定位与恢复连成闭环，所有阈值都是教学配置。
 
-## Logs, Metrics & Health
+## 日志、指标与健康状态
 
 Logging 保存离散事件，应包含 UTC 时间、级别、模块、设备、会话及请求 ID；堆栈只在异常边界保留，避免每条数据都刷屏。Metrics 用有界标签的时间序列汇总数量和分布，例如接收总数、坏帧数、队列长度、数据年龄、处理延迟。不要把每个序号都当标签，否则基数无限增长。Trace 可串联一次请求的跨模块耗时，但单机入门可先使用相关 ID。
 
 Health Check 应区分存活、可服务和业务数据新鲜度。存活检查回答事件循环是否推进，服务检查回答依赖和存储是否可用，业务检查回答是否持续收到有效记录。Watchdog 由另一执行单元检查进展并按策略重启，心跳必须由实际工作路径更新；单独一个“我还活着”线程可能掩盖主线程卡死。
 
-## Alarm State & Hysteresis
+## 告警状态与迟滞
 
 告警是有生命周期的状态，不是一次 `print`。温度超过 30 持续三个样本触发，低于 28 持续三个样本恢复，可以降低边界抖动；这称为滞回（Hysteresis）。阈值、持续时间、严重级别、确认和恢复应分别记录。人工确认不等于故障恢复，设备离线不能简单等同于数值正常。
 
@@ -32,7 +32,7 @@ for x in values:
 
 输出 `TRIGGER 33` 和 `RECOVER 27`。按样本数持续的规则在采样频率变化时会改变时间含义；真实系统常需单调时长和最大样本间隔约束。告警判断应在原始有效数据处理路径执行，独立于 GUI 刷新。
 
-## Failure Scenarios & Recovery
+## 故障场景与恢复
 
 | 故障 | 诊断证据 | 恢复策略与边界 |
 |---|---|---|
@@ -44,7 +44,7 @@ for x in values:
 
 Retry 要有限次数或总截止时间，并加入退避。对无副作用读取通常容易重试，对状态修改则要幂等键或结果查询。Graceful Degradation 意味着明确减少服务，例如停止历史查询但保留最新状态；不能静默丢数据后继续显示“全部正常”。
 
-## Apply Freshness and Alarm Rules to the Shared Record
+## 将新鲜度与告警规则应用到共享记录
 
 ```python
 def freshness(now, last_valid, latest_quality):
@@ -66,22 +66,22 @@ assert freshness(1.5,1.,1) == "FRESH"
 
 重连案例：A/s1/7保存后确认丢失，c1关闭；c2握手仍是A/s1，重发7由主键识别为重复，发送方继续8。只有设备重新启动或序号空间重新开始，才使用新的session_id。
 
-## Configuration & Reliability Measures
+## 配置与可靠性度量
 
 配置与代码同样需要模式、范围和版本验证，启动时打印脱敏后的有效配置。阈值更改应留审计轨迹，并能回滚到上一个已知有效配置。凭证应从受控环境或秘密管理系统加载，日志不能包含令牌。
 
 可修复系统在稳定更新周期模型下，可用性可近似为 $A=U/(U+D)$，其中 $U$ 是平均正常时间，$D$ 是平均停机时间。例如平均运行 999 h、修复 1 h，$A=99.9\%$。这个长期平均不能保证任意一次停机短于 1 h，也不能证明数据正确。另设恢复时间目标和可容忍数据丢失窗口，并通过演练验证。
 
-## Engineering Applications & Self-check
+## 工程应用与自检
 
 模拟一次断网：先确认报警出现，再定位接收停顿、确认重连退避、恢复后验证旧状态未覆盖新状态、检查丢失范围是否报告。故障恢复也需要测试结果，而非“重启后看起来正常”。实现目标见 [P2——实时监控系统](../projects/p2-real-time-monitoring.md)，备份恢复见 [数据完整性与工程安全](../05-research-engineering/03-data-integrity-security.md)。
 
-## Sources
+## 参考资料
 
 - [Google 站点可靠性工程监控指南](https://sre.google/sre-book/monitoring-distributed-systems/)：症状、原因和告警设计。
 - [OpenTelemetry 可观测性信号文档](https://opentelemetry.io/docs/concepts/signals/)：可观测性信号。
 - [Python 日志文档](https://docs.python.org/3.12/library/logging.html)：日志接口及级别。
 
-## Learning Connections
+## 学习关联
 
 [Domain Overview](index.md) · [Previous: Concurrency & Real-time Data Processing](03-concurrency-real-time-processing.md) · [Next: Monitoring Dashboard & Visualization](05-monitoring-dashboard.md)
