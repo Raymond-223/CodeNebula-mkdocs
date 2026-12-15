@@ -5,6 +5,16 @@ CodeNebula 站点历次内容修订与审计记录。原 `REVISION_NOTES_V9~V12.
 
 ---
 
+## 2026-12-15 — 并入 AMS Computing 1.0.1
+
+- 将 AMS Computing 1.0.1（delta 覆盖包）的 34 篇文档并入 `docs/ams-computing/`，作为导航顶部的独立板块 `AMS Computing`，不改动原有 12 个 Section 与 Yau Contest。
+- 原包为增量包，仅含变更后的文档与图表；KaTeX 依赖改为复用 CodeNebula 现有的离线 MathJax，标准 SVG 图示 21 张与统计图 3 张随包迁入。
+- `scripts/check_docs.py` 增加对 `ams-computing/` 子站的豁免：仍校验导航覆盖、本地链接与资源存在，但不再套用 CodeNebula 的中文小标题、章节规模与密度规则；该子站自身校验规则以原包为准。
+- `mkdocs build --strict`、`check_docs.py`、`check_rendered_math.py` 全部通过，共 122 个页面。
+
+
+---
+
 ## v9 修订笔记
 
 > 原文件：`REVISION_NOTES_V9.md`

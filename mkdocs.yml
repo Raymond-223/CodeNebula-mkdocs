@@ -138,6 +138,48 @@ nav:
     - Shared Autonomy: safety-human-factors/human-ai-interaction/03-shared-autonomy.md
     - Trust & Explainability: safety-human-factors/human-ai-interaction/04-trust-explainability.md
     - Intervention & Takeover: safety-human-factors/human-ai-interaction/05-intervention-takeover.md
+- AMS Computing:
+  - Overview: ams-computing/index.md
+  - 00 Overview:
+    - Computing for AMS: ams-computing/00-overview/index.md
+  - 01 Foundations:
+    - Overview: ams-computing/01-foundations/index.md
+    - 01 Linux & Development Environment: ams-computing/01-foundations/01-linux-development-environment.md
+    - 02 Modern C++ for Scientific Software: ams-computing/01-foundations/02-modern-cpp.md
+    - 03 Python for Scientific Computing: ams-computing/01-foundations/03-python-scientific-computing.md
+    - 04 Engineering Toolchain: ams-computing/01-foundations/04-engineering-toolchain.md
+    - 05 Data Storage & SQL Basics: ams-computing/01-foundations/05-data-storage-sql.md
+  - 02 Scientific Data:
+    - Overview: ams-computing/02-scientific-data/index.md
+    - 01 Scientific Data Formats & Data Models: ams-computing/02-scientific-data/01-scientific-data-models.md
+    - 02 Python Scientific Stack: ams-computing/02-scientific-data/03-python-scientific-stack.md
+    - 03 ROOT & Scientific Data Ecosystem: ams-computing/02-scientific-data/02-root-data-analysis.md
+    - 04 Statistical Analysis & Uncertainty: ams-computing/02-scientific-data/04-statistical-analysis.md
+    - 05 Large-scale Data Processing & Visualization: ams-computing/02-scientific-data/05-large-scale-data-processing.md
+  - 03 Monitoring Systems:
+    - Overview: ams-computing/03-monitoring-systems/index.md
+    - 01 Monitoring Architecture & Data Flow: ams-computing/03-monitoring-systems/01-monitoring-architecture.md
+    - 02 Networking & Communication: ams-computing/03-monitoring-systems/02-networking-communication.md
+    - 03 Concurrency & Real-time Data Processing: ams-computing/03-monitoring-systems/03-concurrency-real-time-processing.md
+    - 04 Observability & System Reliability: ams-computing/03-monitoring-systems/04-observability-reliability.md
+    - 05 Monitoring Dashboard & Visualization: ams-computing/03-monitoring-systems/05-monitoring-dashboard.md
+  - 04 DAQ & Hardware Interface:
+    - Overview: ams-computing/04-daq-hardware-interface/index.md
+    - 01 Data Acquisition Systems: ams-computing/04-daq-hardware-interface/01-data-acquisition-systems.md
+    - 02 Device Communication & Protocols: ams-computing/04-daq-hardware-interface/02-device-communication.md
+    - 03 Computer Architecture for I/O: ams-computing/04-daq-hardware-interface/00-computer-io-architecture.md
+    - 04 Embedded Software & Device Drivers: ams-computing/04-daq-hardware-interface/03-embedded-software-drivers.md
+    - 05 FPGA Fundamentals for Software Engineers: ams-computing/04-daq-hardware-interface/04-fpga-fundamentals.md
+  - 05 Research Engineering:
+    - Overview: ams-computing/05-research-engineering/index.md
+    - 01 Reproducible Scientific Computing: ams-computing/05-research-engineering/01-reproducible-computing.md
+    - 02 Scientific Software Collaboration: ams-computing/05-research-engineering/02-scientific-software-collaboration.md
+    - 03 Data Integrity & Engineering Security: ams-computing/05-research-engineering/03-data-integrity-security.md
+  - Projects:
+    - Overview: ams-computing/projects/index.md
+    - P1 Scientific Data Analysis: ams-computing/projects/p1-scientific-data-analysis.md
+    - P2 Real-time Monitoring: ams-computing/projects/p2-real-time-monitoring.md
+    - P3 DAQ & Device Communication: ams-computing/projects/p3-daq-device-communication.md
 markdown_extensions:
 - admonition
 - attr_list

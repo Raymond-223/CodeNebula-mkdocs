@@ -21,6 +21,10 @@ CodeNebula 是一套面向 **AI、Robotics 与 Autonomous Systems** 的紧凑型
 
 Yau Contest 与其余板块共用同一套写作与校验规范：定义—条件—完整证明—反例—手算例题—练习，定理与命题的证明统一收进默认关闭的 `proof` 折叠栏，并明确区分必要条件、充分条件与充要条件；导航与页面 H1 通常使用英文；按本次要求，真题页导航和 H1 使用「丘赛真题」。正文使用中文并保留标准英文术语。它与其余板块的区别只在内容取向——竞赛需要的定义、推导与配套练习会在专题内重新完整给出，供需要一条选择性备赛线的读者使用；站点其余部分仍是一张面向智能系统的最小充分知识地图。
 
+## AMS Computing 子站
+
+站点同时收并 **AMS Computing 1.0.1（Software & Data Systems）** 作为独立板块，入口位于顶部导航 `AMS Computing`，共 34 篇页面（23 篇核心正文 + 分区首页 + 三个实践任务书）。内容覆盖 Linux/C++/Python 基础、科学数据、监控系统、DAQ 与硬件接口、科研工程五个知识域，使用同一套 MkDocs Material 主题与离线 MathJax 渲染，源码位于 `docs/ams-computing/`，正文写作规范沿用 AMS 自身约定（英文标题、`$...$` 公式）。
+
 ## Current scale
 
 - **14 Sections**（5 个知识域 13 个 + Yau Contest 专题 1 个）

@@ -113,7 +113,12 @@ for label in labels:
 expected_groups = {
     'foundations', 'decision-learning', 'robotics-perception',
     'systems-simulation', 'safety-human-factors', 'yau-contest',
+    'ams-computing',
 }
+# AMS Computing is an independent sub-site with its own writing/validation
+# conventions (English headings, $ math). It is only checked for nav coverage,
+# local links and valid assets here; its own scripts validate its content.
+AMS_SUBSITE = DOCS / 'ams-computing'
 content_dirs = {
     p.name for p in DOCS.iterdir()
     if p.is_dir() and p.name not in {'stylesheets', 'javascripts', 'assets', 'img', 'css', 'vendor'}
@@ -174,6 +179,8 @@ section_code_counts = {s: 0 for s in EXPECTED_SECTIONS}
 section_image_counts = {s: 0 for s in EXPECTED_SECTIONS}
 
 for p in DOCS.rglob('*.md'):
+    if p.is_relative_to(AMS_SUBSITE):
+        continue
     raw = p.read_text(encoding='utf-8')
     clean = strip_fences(raw)
     rel = p.relative_to(ROOT)
@@ -372,6 +379,8 @@ for rel, code in python_blocks:
 diagram_files = list((DOCS / 'assets' / 'diagrams').glob('*.svg'))
 diagram_refs = []
 for p in DOCS.rglob('*.md'):
+    if p.is_relative_to(AMS_SUBSITE):
+        continue
     diagram_refs.extend(re.findall(r'assets/diagrams/([^)]+\.svg)', p.read_text(encoding='utf-8')))
 for f in diagram_files:
     try:
